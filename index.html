@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexusBot — Der ultimative Discord Bot</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:     #070b14;
+  --bg2:    #0c1120;
+  --bg3:    #111827;
+  --accent: #5b6bff;
+  --accent2:#ff4f9a;
+  --accent3:#00e5c0;
+  --gold:   #f5c842;
+  --text:   #e2e8f4;
+  --muted:  #4a5568;
+  --border: rgba(91,107,255,0.18);
+  --glow:   0 0 40px rgba(91,107,255,0.25);
+  --card:   rgba(12,17,32,0.9);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;overflow-x:hidden;cursor:none;}
+
+/* CURSOR */
+.cursor{position:fixed;width:10px;height:10px;border-radius:50%;background:var(--accent);pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:transform .1s,width .2s,height .2s,background .2s;mix-blend-mode:screen;}
+.cursor-ring{position:fixed;width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(91,107,255,0.5);pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:transform .15s ease-out,width .3s,height .3s,border-color .2s;}
+body:has(a:hover) .cursor,.cursor.hover{width:20px;height:20px;background:var(--accent2);}
+body:has(a:hover) .cursor-ring,.cursor-ring.hover{width:56px;height:56px;border-color:var(--accent2);}
+
+/* NOISE OVERLAY */
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");opacity:.025;pointer-events:none;z-index:1;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--accent);border-radius:2px;}
+
+/* ══════════════════ BACKGROUND ══════════════════ */
+.bg-layer{position:fixed;inset:0;z-index:0;overflow:hidden;}
+.bg-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(91,107,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(91,107,255,.04) 1px,transparent 1px);background-size:60px 60px;animation:gridScroll 30s linear infinite;}
+@keyframes gridScroll{to{transform:translateY(60px);}}
+.bg-orb{position:absolute;border-radius:50%;filter:blur(100px);animation:orbFloat 8s ease-in-out infinite;}
+.orb1{width:600px;height:600px;background:radial-gradient(circle,rgba(91,107,255,.15),transparent 70%);top:-200px;right:-100px;animation-delay:0s;}
+.orb2{width:500px;height:500px;background:radial-gradient(circle,rgba(255,79,154,.1),transparent 70%);bottom:-150px;left:-100px;animation-delay:-3s;}
+.orb3{width:400px;height:400px;background:radial-gradient(circle,rgba(0,229,192,.08),transparent 70%);top:40%;left:30%;animation-delay:-6s;}
+@keyframes orbFloat{0%,100%{transform:translate(0,0);}50%{transform:translate(30px,-40px);}}
+
+/* ══════════════════ NAV ══════════════════ */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:18px 48px;background:rgba(7,11,20,.85);backdrop-filter:blur(24px);border-bottom:1px solid var(--border);}
+.nav-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:20px;letter-spacing:2px;background:linear-gradient(135deg,#fff,var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.nav-links{display:flex;gap:36px;align-items:center;}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;transition:color .25s;cursor:none;}
+.nav-links a:hover{color:var(--text);}
+.nav-cta{background:var(--accent);color:#fff;border:none;padding:10px 22px;border-radius:6px;font-family:'DM Mono',monospace;font-size:12px;letter-spacing:1.5px;cursor:none;text-decoration:none;transition:all .25s;display:flex;align-items:center;gap:8px;}
+.nav-cta:hover{background:#6e7dff;box-shadow:0 0 30px rgba(91,107,255,.5);}
+
+/* ══════════════════ HERO ══════════════════ */
+.hero{position:relative;z-index:1;min-height:100vh;display:grid;place-items:center;padding:120px 48px 80px;text-align:center;}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);background:rgba(91,107,255,.08);padding:6px 16px 6px 10px;border-radius:999px;font-size:11px;letter-spacing:2px;color:var(--accent);text-transform:uppercase;margin-bottom:36px;animation:fadeUp .6s ease both;}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--accent3);box-shadow:0 0 8px var(--accent3);animation:livePulse 1.5s ease-in-out infinite;}
+@keyframes livePulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.4;transform:scale(.7);}}
+.hero h1{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(52px,9vw,110px);line-height:.95;margin-bottom:28px;animation:fadeUp .7s .1s ease both;}
+.hero h1 .w1{display:block;color:#fff;}
+.hero h1 .w2{display:block;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hero-sub{font-size:16px;color:var(--muted);line-height:1.8;max-width:560px;margin:0 auto 52px;animation:fadeUp .7s .2s ease both;}
+.hero-actions{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;animation:fadeUp .7s .3s ease both;}
+.btn-hero-primary{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,var(--accent),#8a5cf6);color:#fff;border:none;padding:16px 34px;border-radius:8px;font-family:'Syne',sans-serif;font-weight:700;font-size:14px;letter-spacing:1px;cursor:none;text-decoration:none;transition:all .3s;box-shadow:0 8px 40px rgba(91,107,255,.3);}
+.btn-hero-primary:hover{transform:translateY(-3px);box-shadow:0 16px 60px rgba(91,107,255,.5);}
+.btn-hero-sec{display:flex;align-items:center;gap:8px;background:transparent;border:1px solid var(--border);color:var(--text);padding:16px 34px;border-radius:8px;font-family:'DM Mono',monospace;font-size:13px;cursor:none;text-decoration:none;transition:all .3s;}
+.btn-hero-sec:hover{border-color:var(--accent3);color:var(--accent3);}
+
+/* ══════════════════ FLOATING CARDS ══════════════════ */
+.hero-cards{position:relative;z-index:1;display:flex;justify-content:center;gap:20px;padding:0 48px 80px;flex-wrap:wrap;}
+.float-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px 24px;display:flex;align-items:center;gap:14px;backdrop-filter:blur(20px);animation:cardFloat 4s ease-in-out infinite;transition:transform .3s;}
+.float-card:nth-child(2){animation-delay:-1.5s;}
+.float-card:nth-child(3){animation-delay:-3s;}
+.float-card:hover{transform:translateY(-6px) !important;}
+@keyframes cardFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
+.fc-icon{font-size:28px;}
+.fc-text strong{display:block;color:#fff;font-family:'Syne',sans-serif;font-size:14px;}
+.fc-text span{font-size:12px;color:var(--muted);}
+
+/* ══════════════════ STATS BAR ══════════════════ */
+.stats-bar{position:relative;z-index:1;display:flex;justify-content:center;padding:0 48px 100px;}
+.stats-inner{display:flex;background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;backdrop-filter:blur(20px);}
+.stat-item{padding:28px 52px;text-align:center;position:relative;}
+.stat-item:not(:last-child)::after{content:'';position:absolute;right:0;top:20%;height:60%;width:1px;background:var(--border);}
+.stat-num{font-family:'Syne',sans-serif;font-weight:800;font-size:36px;color:#fff;}
+.stat-label{font-size:11px;color:var(--muted);letter-spacing:2px;margin-top:4px;}
+
+/* ══════════════════ FEATURES ══════════════════ */
+.section{position:relative;z-index:1;padding:80px 48px;max-width:1280px;margin:0 auto;}
+.section-label{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--accent);margin-bottom:14px;}
+.section-title{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(32px,5vw,56px);color:#fff;line-height:1.05;margin-bottom:16px;}
+.section-sub{font-size:14px;color:var(--muted);line-height:1.7;max-width:600px;margin-bottom:60px;}
+
+/* Feature Grid */
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border-radius:20px;overflow:hidden;border:1px solid var(--border);}
+.feat-card{background:var(--bg2);padding:36px;transition:background .3s;position:relative;overflow:hidden;}
+.feat-card::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(91,107,255,.06),transparent 60%);opacity:0;transition:opacity .4s;}
+.feat-card:hover{background:rgba(16,22,45,.98);}
+.feat-card:hover::before{opacity:1;}
+.feat-icon{font-size:32px;margin-bottom:20px;display:block;}
+.feat-name{font-family:'Syne',sans-serif;font-weight:700;font-size:16px;color:#fff;margin-bottom:10px;}
+.feat-desc{font-size:12px;color:var(--muted);line-height:1.7;}
+.feat-tag{display:inline-block;margin-top:16px;font-size:10px;letter-spacing:2px;color:var(--accent3);border:1px solid rgba(0,229,192,.25);padding:3px 10px;border-radius:999px;}
+
+/* ══════════════════ COMMAND EXPLORER ══════════════════ */
+.cmd-section{position:relative;z-index:1;padding:80px 48px;max-width:1280px;margin:0 auto;}
+.cmd-filter{display:flex;gap:8px;margin-bottom:32px;flex-wrap:wrap;}
+.cmd-tab{background:transparent;border:1px solid var(--border);color:var(--muted);padding:8px 18px;border-radius:6px;font-family:'DM Mono',monospace;font-size:12px;cursor:none;transition:all .2s;}
+.cmd-tab.active,.cmd-tab:hover{background:var(--accent);border-color:var(--accent);color:#fff;}
+.cmd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;}
+.cmd-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px 20px;transition:border-color .2s,background .2s;}
+.cmd-card:hover{border-color:rgba(91,107,255,.4);background:rgba(16,22,45,.98);}
+.cmd-name{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--accent3);margin-bottom:6px;}
+.cmd-syntax{font-size:11px;color:var(--accent);background:rgba(91,107,255,.1);padding:2px 8px;border-radius:4px;display:inline-block;margin-bottom:8px;}
+.cmd-desc{font-size:12px;color:var(--muted);}
+.cmd-badge{display:inline-block;font-size:10px;padding:2px 8px;border-radius:999px;margin-top:8px;}
+.badge-mod{background:rgba(255,100,50,.15);color:#ff9070;border:1px solid rgba(255,100,50,.2);}
+.badge-admin{background:rgba(255,79,154,.15);color:#ff4f9a;border:1px solid rgba(255,79,154,.2);}
+.badge-eco{background:rgba(245,200,66,.15);color:var(--gold);border:1px solid rgba(245,200,66,.2);}
+.badge-fun{background:rgba(0,229,192,.15);color:var(--accent3);border:1px solid rgba(0,229,192,.2);}
+.badge-lvl{background:rgba(139,92,246,.15);color:#a78bfa;border:1px solid rgba(139,92,246,.2);}
+.badge-util{background:rgba(91,107,255,.15);color:var(--accent);border:1px solid rgba(91,107,255,.2);}
+
+/* ══════════════════ DASHBOARD SECTION ══════════════════ */
+#dashboard{position:relative;z-index:1;background:rgba(8,12,22,.6);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:100px 48px;}
+.dash-wrapper{max-width:1200px;margin:0 auto;}
+.dash-header{text-align:center;margin-bottom:60px;}
+
+/* Dashboard UI */
+.db-frame{background:var(--bg2);border:1px solid var(--border);border-radius:20px;overflow:hidden;box-shadow:0 40px 120px rgba(0,0,0,.6),0 0 60px rgba(91,107,255,.06);}
+.db-topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--bg3);border-bottom:1px solid var(--border);}
+.db-traffic{display:flex;gap:6px;}
+.db-dot{width:12px;height:12px;border-radius:50%;}
+.db-layout{display:grid;grid-template-columns:220px 1fr;min-height:600px;}
+
+/* Sidebar */
+.db-sidebar{background:var(--bg3);border-right:1px solid var(--border);padding:16px 0;display:flex;flex-direction:column;}
+.db-guild-sel{padding:12px 14px;margin:0 8px 16px;background:rgba(91,107,255,.1);border:1px solid rgba(91,107,255,.2);border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:10px;}
+.db-guild-av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-family:'Syne',sans-serif;font-weight:800;font-size:13px;color:#fff;flex-shrink:0;}
+.db-guild-name{font-size:13px;font-weight:600;color:#fff;font-family:'Syne',sans-serif;}
+.db-guild-sub{font-size:11px;color:var(--muted);}
+.db-nav{flex:1;padding:0 8px;}
+.db-nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;font-size:12px;color:var(--muted);cursor:pointer;transition:all .2s;margin-bottom:2px;}
+.db-nav-item:hover,.db-nav-item.active{background:rgba(91,107,255,.12);color:#fff;}
+.db-nav-item.active{color:var(--accent);}
+.db-nav-sep{font-size:10px;color:var(--muted);letter-spacing:2px;padding:14px 12px 6px;text-transform:uppercase;}
+
+/* Main content */
+.db-main{padding:28px;overflow:auto;background:var(--bg2);}
+.db-page{display:none;}
+.db-page.active{display:block;}
+
+/* Page header */
+.db-page-title{font-family:'Syne',sans-serif;font-weight:800;font-size:22px;color:#fff;margin-bottom:6px;}
+.db-page-sub{font-size:12px;color:var(--muted);margin-bottom:28px;}
+
+/* Module cards */
+.module-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px;}
+.mod-card{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:20px;transition:all .25s;cursor:pointer;}
+.mod-card.enabled{border-color:rgba(91,107,255,.35);background:rgba(91,107,255,.04);}
+.mod-card:hover{border-color:rgba(91,107,255,.3);}
+.mod-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.mod-title-row{display:flex;align-items:center;gap:10px;}
+.mod-emoji{font-size:22px;}
+.mod-title{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:#fff;}
+.mod-desc{font-size:12px;color:var(--muted);line-height:1.6;}
+.mod-settings{margin-top:16px;display:none;flex-direction:column;gap:8px;}
+.mod-card.enabled .mod-settings{display:flex;}
+
+/* Toggle */
+.toggle{width:42px;height:23px;border-radius:12px;background:var(--muted);position:relative;cursor:pointer;transition:background .25s;flex-shrink:0;}
+.toggle.on{background:var(--accent);box-shadow:0 0 12px rgba(91,107,255,.5);}
+.toggle::after{content:'';position:absolute;width:17px;height:17px;border-radius:50%;background:#fff;top:3px;left:3px;transition:transform .25s;box-shadow:0 1px 4px rgba(0,0,0,.3);}
+.toggle.on::after{transform:translateX(19px);}
+
+/* Settings rows */
+.setting-row{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05);border-radius:8px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.setting-label{font-size:12px;color:var(--muted);}
+.setting-input{background:rgba(91,107,255,.1);border:1px solid rgba(91,107,255,.2);border-radius:6px;padding:5px 10px;font-family:'DM Mono',monospace;font-size:12px;color:var(--accent);cursor:pointer;max-width:180px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;}
+.setting-input.wide{max-width:300px;}
+.setting-input:focus{outline:none;border-color:var(--accent);}
+
+/* Dashboard pages: Overview */
+.overview-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;}
+.ov-stat{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:18px;}
+.ov-stat-num{font-family:'Syne',sans-serif;font-weight:800;font-size:26px;color:#fff;}
+.ov-stat-label{font-size:11px;color:var(--muted);margin-top:4px;}
+.ov-stat-change{font-size:11px;color:var(--accent3);margin-top:6px;}
+.activity-feed{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:20px;}
+.activity-title{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:#fff;margin-bottom:16px;}
+.activity-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.activity-item:last-child{border-bottom:none;}
+.activity-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.activity-text{font-size:12px;color:var(--text);flex:1;}
+.activity-time{font-size:11px;color:var(--muted);}
+
+/* Leaderboard page */
+.lb-item{display:flex;align-items:center;gap:14px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin-bottom:8px;transition:border-color .2s;}
+.lb-item:hover{border-color:rgba(91,107,255,.3);}
+.lb-rank{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;color:var(--muted);width:32px;text-align:center;flex-shrink:0;}
+.lb-rank.gold{color:var(--gold);}
+.lb-rank.silver{color:#c0c0c0;}
+.lb-rank.bronze{color:#cd7f32;}
+.lb-avatar{width:38px;height:38px;border-radius:50%;flex-shrink:0;}
+.lb-user{flex:1;}
+.lb-name{font-size:13px;color:#fff;font-family:'Syne',sans-serif;font-weight:600;}
+.lb-sub{font-size:11px;color:var(--muted);}
+.lb-xp{text-align:right;}
+.lb-xp-num{font-size:14px;color:var(--accent);font-family:'Syne',sans-serif;font-weight:700;}
+.lb-bar{height:3px;background:var(--border);border-radius:2px;margin-top:4px;overflow:hidden;}
+.lb-bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;transition:width .6s ease;}
+
+/* Economy page */
+.eco-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px;}
+.eco-card{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center;}
+.eco-icon{font-size:36px;margin-bottom:12px;}
+.eco-num{font-family:'Syne',sans-serif;font-weight:800;font-size:28px;color:#fff;}
+.eco-label{font-size:12px;color:var(--muted);margin-top:4px;}
+.eco-table{background:var(--bg3);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.eco-table-head{display:grid;grid-template-columns:40px 1fr 1fr 1fr 1fr;gap:8px;padding:12px 18px;background:rgba(255,255,255,.03);font-size:11px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;}
+.eco-table-row{display:grid;grid-template-columns:40px 1fr 1fr 1fr 1fr;gap:8px;padding:12px 18px;border-top:1px solid rgba(255,255,255,.04);font-size:12px;transition:background .2s;}
+.eco-table-row:hover{background:rgba(255,255,255,.02);}
+
+/* Tickets page */
+.ticket-list .ticket-item{display:flex;align-items:center;gap:14px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin-bottom:8px;}
+.ticket-status{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.ticket-status.open{background:var(--accent3);box-shadow:0 0 8px var(--accent3);}
+.ticket-status.closed{background:var(--muted);}
+.ticket-id{font-size:13px;color:var(--accent);font-family:'Syne',sans-serif;font-weight:700;width:80px;}
+.ticket-user{flex:1;font-size:13px;color:#fff;}
+.ticket-category{font-size:11px;color:var(--muted);background:rgba(255,255,255,.06);padding:3px 10px;border-radius:999px;}
+.ticket-time{font-size:11px;color:var(--muted);}
+
+/* Logs page */
+.log-item{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.log-type{width:20px;height:20px;border-radius:4px;display:grid;place-items:center;font-size:11px;flex-shrink:0;}
+.log-content{flex:1;}
+.log-text{font-size:12px;color:var(--text);}
+.log-meta{font-size:11px;color:var(--muted);margin-top:3px;}
+
+/* AutoMod page */
+.automod-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.automod-card{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:20px;}
+.automod-title{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:#fff;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;}
+.automod-desc{font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.6;}
+.tag-input-container{display:flex;flex-wrap:wrap;gap:6px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:8px;padding:8px;}
+.tag-pill{background:rgba(255,79,154,.15);border:1px solid rgba(255,79,154,.3);color:#ff4f9a;padding:3px 10px;border-radius:999px;font-size:11px;display:flex;align-items:center;gap:6px;}
+.tag-pill button{background:none;border:none;color:#ff4f9a;cursor:pointer;font-size:12px;line-height:1;padding:0;}
+.tag-add-input{background:none;border:none;outline:none;font-family:'DM Mono',monospace;font-size:12px;color:var(--text);min-width:80px;}
+
+/* Save button */
+.save-btn{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--accent),#8a5cf6);border:none;color:#fff;padding:12px 28px;border-radius:8px;font-family:'Syne',sans-serif;font-weight:700;font-size:13px;cursor:pointer;transition:all .25s;margin-top:24px;}
+.save-btn:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(91,107,255,.4);}
+.save-btn.saved{background:linear-gradient(135deg,var(--accent3),#00b89c);}
+
+/* ══════════════════ SETUP GUIDE ══════════════════ */
+.setup-section{position:relative;z-index:1;padding:80px 48px;max-width:1000px;margin:0 auto;}
+.steps{display:flex;flex-direction:column;gap:0;}
+.step{display:grid;grid-template-columns:60px 1fr;gap:24px;position:relative;}
+.step::before{content:'';position:absolute;left:29px;top:56px;bottom:-40px;width:2px;background:linear-gradient(to bottom,var(--accent),transparent);z-index:0;}
+.step:last-child::before{display:none;}
+.step-num{width:60px;height:60px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center;font-family:'Syne',sans-serif;font-weight:800;font-size:18px;color:var(--accent);position:relative;z-index:1;background:var(--bg);flex-shrink:0;}
+.step-body{padding-bottom:40px;}
+.step-title{font-family:'Syne',sans-serif;font-weight:700;font-size:20px;color:#fff;margin-bottom:10px;}
+.step-desc{font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:16px;}
+.code-block{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:16px 20px;font-size:13px;color:var(--accent3);position:relative;overflow:auto;}
+.code-block .comment{color:var(--muted);}
+.copy-btn{position:absolute;top:12px;right:12px;background:rgba(91,107,255,.2);border:1px solid rgba(91,107,255,.3);color:var(--accent);padding:4px 10px;border-radius:5px;font-size:11px;cursor:pointer;font-family:'DM Mono',monospace;transition:all .2s;}
+.copy-btn:hover{background:rgba(91,107,255,.4);}
+
+/* ══════════════════ CTA ══════════════════ */
+.cta-section{position:relative;z-index:1;padding:100px 48px;text-align:center;}
+.cta-inner{max-width:640px;margin:0 auto;background:var(--card);border:1px solid var(--border);border-radius:24px;padding:64px;position:relative;overflow:hidden;}
+.cta-inner::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at top,rgba(91,107,255,.1),transparent 60%);}
+.cta-title{font-family:'Syne',sans-serif;font-weight:800;font-size:40px;color:#fff;margin-bottom:16px;position:relative;}
+.cta-sub{font-size:14px;color:var(--muted);margin-bottom:40px;line-height:1.7;position:relative;}
+
+/* ══════════════════ FOOTER ══════════════════ */
+footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:40px 48px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;}
+.footer-links{display:flex;gap:24px;}
+.footer-links a{font-size:12px;color:var(--muted);text-decoration:none;transition:color .2s;cursor:none;}
+.footer-links a:hover{color:var(--text);}
+
+/* ══════════════════ LOGIN MODAL ══════════════════ */
+.modal-overlay{position:fixed;inset:0;background:rgba(7,11,20,.92);backdrop-filter:blur(16px);z-index:200;display:none;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:52px 48px;max-width:440px;width:90%;text-align:center;animation:fadeUp .3s ease;position:relative;}
+.modal-close{position:absolute;top:18px;right:20px;background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;transition:color .2s;}
+.modal-close:hover{color:var(--accent2);}
+.modal-icon{font-size:52px;margin-bottom:20px;}
+.modal-title{font-family:'Syne',sans-serif;font-weight:800;font-size:28px;color:#fff;margin-bottom:12px;}
+.modal-desc{font-size:13px;color:var(--muted);margin-bottom:36px;line-height:1.7;}
+.discord-btn{display:flex;align-items:center;justify-content:center;gap:12px;background:#5865F2;color:#fff;border:none;padding:18px 36px;border-radius:10px;font-family:'Syne',sans-serif;font-weight:700;font-size:15px;cursor:pointer;width:100%;transition:all .3s;text-decoration:none;box-shadow:0 6px 30px rgba(88,101,242,.4);}
+.discord-btn:hover{background:#4752c4;transform:translateY(-2px);box-shadow:0 12px 40px rgba(88,101,242,.5);}
+
+/* ══════════════════ ANIMATIONS ══════════════════ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
+.fade-in{opacity:0;transform:translateY(30px);transition:opacity .7s ease,transform .7s ease;}
+.fade-in.visible{opacity:1;transform:translateY(0);}
+
+/* ══════════════════ TOAST ══════════════════ */
+.toast{position:fixed;bottom:30px;right:30px;background:var(--bg3);border:1px solid var(--accent3);border-radius:10px;padding:14px 20px;font-size:13px;color:#fff;z-index:300;transform:translateY(80px);opacity:0;transition:all .3s;display:flex;align-items:center;gap:10px;}
+.toast.show{transform:translateY(0);opacity:1;}
+
+/* ══════════════════ RESPONSIVE ══════════════════ */
+@media(max-width:1024px){.feat-grid{grid-template-columns:1fr 1fr;}.module-grid{grid-template-columns:1fr;}.automod-grid{grid-template-columns:1fr;}.eco-grid{grid-template-columns:1fr;}.overview-stats{grid-template-columns:1fr 1fr;}}
+@media(max-width:768px){nav{padding:16px 20px;}.nav-links{display:none;}.hero{padding:100px 20px 60px;}.section,.cmd-section,.setup-section{padding:60px 20px;}.stats-inner{flex-wrap:wrap;}.stat-item{padding:20px 32px;}.db-layout{grid-template-columns:1fr;}.db-sidebar{display:none;}.hero-cards{padding:0 20px 60px;}.cta-inner{padding:40px 24px;}}
+</style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- Background -->
+<div class="bg-layer">
+  <div class="bg-grid"></div>
+  <div class="bg-orb orb1"></div>
+  <div class="bg-orb orb2"></div>
+  <div class="bg-orb orb3"></div>
+</div>
+
+<!-- ══ NAV ══ -->
+<nav>
+  <div class="nav-logo">⚡ NEXUSBOT</div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#commands">Commands</a>
+    <a href="#dashboard">Dashboard</a>
+    <a href="#setup">Setup</a>
+  </div>
+  <a href="#" class="nav-cta" onclick="openModal(event)">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057.102 18.073.11 18.09.12 18.1a19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028 14.09 14.09 0 001.226-1.994.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03z"/></svg>
+    BOT HINZUFÜGEN
+  </a>
+</nav>
+
+<!-- ══ HERO ══ -->
+<section class="hero">
+  <div>
+    <div class="hero-eyebrow"><div class="live-dot"></div> V4.0 — LIVE AUF 15.000+ SERVERN</div>
+    <h1><span class="w1">DER MÄCHTIGSTE</span><span class="w2">DISCORD BOT.</span></h1>
+    <p class="hero-sub">80+ Commands. Wirtschaftssystem, Leveling, AutoMod, Musik, Giveaways, Tickets, Reaction-Roles und noch viel mehr. Alles steuerbar über das Live-Dashboard.</p>
+    <div class="hero-actions">
+      <a href="#" class="btn-hero-primary" onclick="openModal(event)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057.102 18.073.11 18.09.12 18.1a19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028 14.09 14.09 0 001.226-1.994.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03z"/></svg>
+        KOSTENLOS STARTEN
+      </a>
+      <a href="#dashboard" class="btn-hero-sec">📊 DASHBOARD DEMO →</a>
+    </div>
+  </div>
+</section>
+
+<!-- Floating Cards -->
+<div class="hero-cards">
+  <div class="float-card"><span class="fc-icon">👋</span><div class="fc-text"><strong>Willkommen!</strong><span>@MaxMuster ist beigetreten</span></div></div>
+  <div class="float-card"><span class="fc-icon">⭐</span><div class="fc-text"><strong>Level Up!</strong><span>Alex erreicht Level 42</span></div></div>
+  <div class="float-card"><span class="fc-icon">🎉</span><div class="fc-text"><strong>Giveaway!</strong><span>iPhone 15 — 847 Teilnehmer</span></div></div>
+</div>
+
+<!-- Stats -->
+<div class="stats-bar">
+  <div class="stats-inner">
+    <div class="stat-item"><div class="stat-num" data-target="15200">0</div><div class="stat-label">Server</div></div>
+    <div class="stat-item"><div class="stat-num" data-target="5800000">0</div><div class="stat-label">Nutzer</div></div>
+    <div class="stat-item"><div class="stat-num" data-target="82">0</div><div class="stat-label">Commands</div></div>
+    <div class="stat-item"><div class="stat-num" data-target="99">0</div><div class="stat-label">% Uptime</div></div>
+  </div>
+</div>
+
+<!-- ══ FEATURES ══ -->
+<section class="section fade-in" id="features">
+  <div class="section-label">// FEATURES</div>
+  <h2 class="section-title">Alles in einem Bot.</h2>
+  <p class="section-sub">Kein Feature-Patchwork aus 10 verschiedenen Bots. NexusBot liefert alles — perfekt integriert und blitzschnell konfigurierbar.</p>
+  <div class="feat-grid">
+    <div class="feat-card" onmousemove="featMouseMove(event,this)">
+      <span class="feat-icon">👋</span>
+      <div class="feat-name">Willkommenssystem</div>
+      <div class="feat-desc">Personalisierte Embeds mit Avatar, Account-Alter, Mitgliedsnummer. DM-Willkommen, Begrüßungsbilder und Leave-Nachrichten.</div>
+      <span class="feat-tag">KONFIGURIERBAR</span>
+    </div>
+    <div class="feat-card" onmousemove="featMouseMove(event,this)">
+      <span class="feat-icon">🛡️</span>
+      <div class="feat-name">Auto-Moderation</div>
+      <div class="feat-desc">Anti-Spam, Link-Filter, Caps-Lock, Schimpfwort-Filter, Anti-Raid, Anti-Mass-Mention, Auto-Timeout mit konfigurierbaren Schwellenwerten.</div>
+      <span class="feat-tag">KI-GESTÜTZT</span>
+    </div>
+    <div class="feat-card" onmousemove="featMouseMove(event,this)">
+      <span class="feat-icon">⭐</span>
+      <div class="feat-name">Level & XP System</div>
+      <div class="feat-desc">XP für Nachrichten und Voice-Zeit. Level-Up Benachrichtigungen, Rang-Karten, Level-Rollen-Rewards und Server-Leaderboard.</div>
+      <span class="feat-tag">ANPASSBAR</span>
+    </div>
+    <div class="feat-card" onmousemove="featMouseMove(event,this)">
+      <span class="feat-icon">💰</span>
+      <div class="feat-name">Economy System</div>
+      <div class="feat-desc">Vollständiges Wirtschaftssystem: Wallet & Bank, Daily/Work, Raub, Slots, Coinflip, Shop und eigene Währung.</div>
+      <span class="feat-tag">VOLLSTÄNDIG</span>
+    </div>
+    <div class="feat-card" onmousemove="featMouseMove(event,this)">
+      <span class="feat-icon">🎟️</span>
+      <div class="feat-name">Ticket-System</div>
+      <div class="feat-desc">Button-basierte Tickets, Kategorien, Support-Rollen, automatische Transkripte, Max-Tickets pro User.</div>
+      <span class="feat-tag">PROFESSIONELL</span>
+    </div>
+    <div class="feat-card" onmousemove="featMouseMove(event,this)">
+      <span class="feat-icon">🎉</span>
+      <div class="feat-name">Giveaway System</div>
+      <div class="feat-desc">Giveaways mit Button-Teilnahme, automatischem Ablauf, Reroll-Funktion und Teilnehmeranzahl-Tracking.</div>
+      <span class="feat-tag">AUTOMATISCH</span>
+    </div>
+    <div class="feat-card" onmousemove="featMouseMove(event,this)">
+      <span class="feat-icon">📋</span>
+      <div class="feat-name">Server Logs</div>
+      <div class="feat-desc">Vollständige Protokollierung: Nachrichten-Löschen/-Bearbeitung, Joins/Leaves, Bans, Rollen-Änderungen, Voice-Events.</div>
+      <span class="feat-tag">DETAILLIERT</span>
+    </div>
+    <div class="feat-card" onmousemove="featMouseMove(event,this)">
+      <span class="feat-icon">🔊</span>
+      <div class="feat-name">Temp-Voice-Channels</div>
+      <div class="feat-desc">Nutzer betritt einen Channel → eigener Kanal wird erstellt. Automatisches Löschen wenn er leer ist. Owner-Rechte inklusive.</div>
+      <span class="feat-tag">SMART</span>
+    </div>
+    <div class="feat-card" onmousemove="featMouseMove(event,this)">
+      <span class="feat-icon">🌟</span>
+      <div class="feat-name">Starboard & Mehr</div>
+      <div class="feat-desc">Starboard, Counting-Game, Reaction-Roles, AFK-System, Tags, Polls, Erinnerungen, Emoji-Klauen und viele Fun-Commands.</div>
+      <span class="feat-tag">+30 EXTRA</span>
+    </div>
+  </div>
+</section>
+
+<!-- ══ COMMAND EXPLORER ══ -->
+<div class="cmd-section fade-in" id="commands">
+  <div class="section-label">// COMMANDS</div>
+  <h2 class="section-title">82 Commands. Alle hier.</h2>
+  <p class="section-sub">Filter nach Kategorie und entdecke alle verfügbaren Commands.</p>
+
+  <div class="cmd-filter">
+    <button class="cmd-tab active" onclick="filterCmds('all',this)">Alle (82)</button>
+    <button class="cmd-tab" onclick="filterCmds('mod',this)">🛡️ Moderation</button>
+    <button class="cmd-tab" onclick="filterCmds('eco',this)">💰 Economy</button>
+    <button class="cmd-tab" onclick="filterCmds('lvl',this)">⭐ Leveling</button>
+    <button class="cmd-tab" onclick="filterCmds('fun',this)">🎮 Fun</button>
+    <button class="cmd-tab" onclick="filterCmds('util',this)">🔧 Utility</button>
+    <button class="cmd-tab" onclick="filterCmds('admin',this)">👑 Admin</button>
+  </div>
+
+  <div class="cmd-grid" id="cmdGrid"></div>
+</div>
+
+<!-- ══ DASHBOARD ══ -->
+<div id="dashboard">
+  <div class="dash-wrapper">
+    <div class="dash-header fade-in">
+      <div class="section-label">// LIVE DASHBOARD DEMO</div>
+      <h2 class="section-title">Volle Kontrolle. Direkt im Browser.</h2>
+      <p class="section-sub">Interaktive Demo — klicke dich durch alle Module und Einstellungen genau so wie im echten Dashboard.</p>
+    </div>
+
+    <div class="db-frame fade-in">
+      <!-- Topbar -->
+      <div class="db-topbar">
+        <div class="db-traffic">
+          <div class="db-dot" style="background:#ff5f57"></div>
+          <div class="db-dot" style="background:#ffbd2e"></div>
+          <div class="db-dot" style="background:#28c840"></div>
+        </div>
+        <div style="font-size:12px;color:var(--muted)">nexusbot.gg/dashboard</div>
+        <div style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;"><div class="live-dot" style="width:6px;height:6px;"></div>LIVE</div>
+      </div>
+
+      <div class="db-layout">
+        <!-- Sidebar -->
+        <div class="db-sidebar">
+          <div class="db-guild-sel">
+            <div class="db-guild-av">GN</div>
+            <div><div class="db-guild-name">Gaming Nexus</div><div class="db-guild-sub">⚡ 4.201 Members</div></div>
+          </div>
+          <div class="db-nav">
+            <div class="db-nav-sep">Übersicht</div>
+            <div class="db-nav-item active" onclick="showPage('overview',this)"><span>📊</span> Dashboard</div>
+            <div class="db-nav-item" onclick="showPage('leaderboard',this)"><span>🏆</span> Rangliste</div>
+            <div class="db-nav-item" onclick="showPage('economy',this)"><span>💰</span> Economy</div>
+            <div class="db-nav-sep">Module</div>
+            <div class="db-nav-item" onclick="showPage('welcome',this)"><span>👋</span> Willkommen</div>
+            <div class="db-nav-item" onclick="showPage('automod',this)"><span>🛡️</span> Auto-Mod</div>
+            <div class="db-nav-item" onclick="showPage('leveling',this)"><span>⭐</span> Leveling</div>
+            <div class="db-nav-item" onclick="showPage('tickets',this)"><span>🎟️</span> Tickets</div>
+            <div class="db-nav-item" onclick="showPage('logs',this)"><span>📋</span> Server-Logs</div>
+            <div class="db-nav-item" onclick="showPage('giveaways',this)"><span>🎉</span> Giveaways</div>
+            <div class="db-nav-sep">System</div>
+            <div class="db-nav-item" onclick="showPage('modules',this)"><span>⚙️</span> Alle Module</div>
+          </div>
+        </div>
+
+        <!-- Main -->
+        <div class="db-main">
+
+          <!-- OVERVIEW -->
+          <div class="db-page active" id="page-overview">
+            <div class="db-page-title">📊 Dashboard</div>
+            <div class="db-page-sub">Echtzeit-Übersicht deines Servers</div>
+            <div class="overview-stats">
+              <div class="ov-stat"><div class="ov-stat-num">4,201</div><div class="ov-stat-label">👥 Mitglieder</div><div class="ov-stat-change">+12 heute</div></div>
+              <div class="ov-stat"><div class="ov-stat-num">847</div><div class="ov-stat-label">💬 Nachrichten/Tag</div><div class="ov-stat-change">+5% diese Woche</div></div>
+              <div class="ov-stat"><div class="ov-stat-num">23</div><div class="ov-stat-label">🎟️ Offene Tickets</div><div class="ov-stat-change">3 unbeantwortet</div></div>
+              <div class="ov-stat"><div class="ov-stat-num">99.8%</div><div class="ov-stat-label">✅ Bot-Uptime</div><div class="ov-stat-change">Letzter Neustart: 6d</div></div>
+            </div>
+            <div class="activity-feed">
+              <div class="activity-title">📡 Live-Aktivität</div>
+              <div class="activity-item"><div class="activity-dot" style="background:var(--accent3)"></div><div class="activity-text">👋 <strong>Lucas_99</strong> ist dem Server beigetreten</div><div class="activity-time">vor 1 Min</div></div>
+              <div class="activity-item"><div class="activity-dot" style="background:var(--gold)"></div><div class="activity-text">⭐ <strong>Anna_K</strong> hat Level 15 erreicht!</div><div class="activity-time">vor 3 Min</div></div>
+              <div class="activity-item"><div class="activity-dot" style="background:var(--accent2)"></div><div class="activity-text">🎟️ Neues Ticket von <strong>Philipp</strong> (#ticket-042)</div><div class="activity-time">vor 8 Min</div></div>
+              <div class="activity-item"><div class="activity-dot" style="background:#ff5555"></div><div class="activity-text">🛡️ AutoMod: Link geblockt von <strong>spam_user</strong></div><div class="activity-time">vor 12 Min</div></div>
+              <div class="activity-item"><div class="activity-dot" style="background:var(--accent)"></div><div class="activity-text">🎉 Giveaway gestartet: <strong>Nitro 1 Monat</strong> (5 Stunden)</div><div class="activity-time">vor 20 Min</div></div>
+              <div class="activity-item"><div class="activity-dot" style="background:var(--muted)"></div><div class="activity-text">📤 <strong>OldUser#1234</strong> hat den Server verlassen</div><div class="activity-time">vor 35 Min</div></div>
+            </div>
+          </div>
+
+          <!-- LEADERBOARD -->
+          <div class="db-page" id="page-leaderboard">
+            <div class="db-page-title">🏆 Server Rangliste</div>
+            <div class="db-page-sub">Top Mitglieder nach XP</div>
+            <div id="lbList"></div>
+          </div>
+
+          <!-- ECONOMY -->
+          <div class="db-page" id="page-economy">
+            <div class="db-page-title">💰 Economy Übersicht</div>
+            <div class="db-page-sub">Wirtschaftssystem des Servers</div>
+            <div class="eco-grid">
+              <div class="eco-card"><div class="eco-icon">🪙</div><div class="eco-num">2.4M</div><div class="eco-label">Coins im Umlauf</div></div>
+              <div class="eco-card"><div class="eco-icon">🏦</div><div class="eco-num">8.1M</div><div class="eco-label">In Banken</div></div>
+              <div class="eco-card"><div class="eco-icon">💸</div><div class="eco-num">342</div><div class="eco-label">Transaktionen heute</div></div>
+            </div>
+            <div class="eco-table">
+              <div class="eco-table-head"><span>#</span><span>Nutzer</span><span>Wallet</span><span>Bank</span><span>Gesamt</span></div>
+              <div class="eco-table-row"><span style="color:var(--gold)">1</span><span>Felix_G</span><span style="color:var(--accent3)">45,200 🪙</span><span>120,000 🪙</span><span style="color:#fff;font-weight:700">165,200 🪙</span></div>
+              <div class="eco-table-row"><span style="color:#c0c0c0">2</span><span>Anna_K</span><span style="color:var(--accent3)">22,500 🪙</span><span>98,000 🪙</span><span style="color:#fff;font-weight:700">120,500 🪙</span></div>
+              <div class="eco-table-row"><span style="color:#cd7f32">3</span><span>Max_Pro</span><span style="color:var(--accent3)">18,900 🪙</span><span>75,400 🪙</span><span style="color:#fff;font-weight:700">94,300 🪙</span></div>
+              <div class="eco-table-row"><span>4</span><span>Sara_22</span><span style="color:var(--accent3)">9,100 🪙</span><span>60,000 🪙</span><span style="color:#fff;font-weight:700">69,100 🪙</span></div>
+              <div class="eco-table-row"><span>5</span><span>Tim_Dev</span><span style="color:var(--accent3)">4,800 🪙</span><span>44,500 🪙</span><span style="color:#fff;font-weight:700">49,300 🪙</span></div>
+            </div>
+          </div>
+
+          <!-- WELCOME -->
+          <div class="db-page" id="page-welcome">
+            <div class="db-page-title">👋 Willkommen-System</div>
+            <div class="db-page-sub">Konfiguriere Begrüßungs- und Verabschiedungsnachrichten</div>
+            <div class="module-grid">
+              <div class="mod-card enabled" onclick="toggleMod(this)">
+                <div class="mod-top">
+                  <div class="mod-title-row"><span class="mod-emoji">👋</span><span class="mod-title">Join-Nachricht</span></div>
+                  <div class="toggle on" onclick="event.stopPropagation();toggleBtn(this)"></div>
+                </div>
+                <div class="mod-desc">Willkommensnachricht wenn ein Nutzer beitritt.</div>
+                <div class="mod-settings">
+                  <div class="setting-row"><span class="setting-label">Kanal</span><input class="setting-input" value="#willkommen" /></div>
+                  <div class="setting-row"><span class="setting-label">Nachricht</span><input class="setting-input wide" value="Willkommen {user}! Du bist #️⃣{count}" /></div>
+                  <div class="setting-row"><span class="setting-label">Embed-Farbe</span><input class="setting-input" value="#5b6bff" /></div>
+                  <div class="setting-row"><span class="setting-label">DM beim Join</span><div class="toggle" onclick="toggleBtn(this)"></div></div>
+                </div>
+              </div>
+              <div class="mod-card" onclick="toggleMod(this)">
+                <div class="mod-top">
+                  <div class="mod-title-row"><span class="mod-emoji">🚪</span><span class="mod-title">Leave-Nachricht</span></div>
+                  <div class="toggle" onclick="event.stopPropagation();toggleBtn(this)"></div>
+                </div>
+                <div class="mod-desc">Verabschiedung wenn ein Nutzer den Server verlässt.</div>
+                <div class="mod-settings">
+                  <div class="setting-row"><span class="setting-label">Kanal</span><input class="setting-input" value="#allgemein" /></div>
+                  <div class="setting-row"><span class="setting-label">Nachricht</span><input class="setting-input wide" value="{tag} hat uns verlassen 👋" /></div>
+                </div>
+              </div>
+              <div class="mod-card" onclick="toggleMod(this)">
+                <div class="mod-top">
+                  <div class="mod-title-row"><span class="mod-emoji">🎭</span><span class="mod-title">Auto-Rolle</span></div>
+                  <div class="toggle" onclick="event.stopPropagation();toggleBtn(this)"></div>
+                </div>
+                <div class="mod-desc">Automatisch Rollen beim Beitreten vergeben.</div>
+                <div class="mod-settings">
+                  <div class="setting-row"><span class="setting-label">Rolle</span><input class="setting-input" value="@Mitglied" /></div>
+                </div>
+              </div>
+            </div>
+            <button class="save-btn" onclick="saveSettings(this)">💾 Einstellungen Speichern</button>
+          </div>
+
+          <!-- AUTOMOD -->
+          <div class="db-page" id="page-automod">
+            <div class="db-page-title">🛡️ Auto-Moderation</div>
+            <div class="db-page-sub">Automatischer Schutz deines Servers</div>
+            <div class="automod-grid">
+              <div class="automod-card">
+                <div class="automod-title">⚡ Anti-Spam <div class="toggle on" onclick="toggleBtn(this)"></div></div>
+                <div class="automod-desc">Erkennt Spam-Nachrichten und löscht sie. Nutzer werden automatisch verwarnt.</div>
+                <div class="setting-row" style="margin-bottom:8px"><span class="setting-label">Nachrichten in 5s</span><input class="setting-input" value="5" style="width:60px" /></div>
+                <div class="setting-row"><span class="setting-label">Aktion</span><input class="setting-input" value="Warn + Delete" /></div>
+              </div>
+              <div class="automod-card">
+                <div class="automod-title">🔗 Link-Filter <div class="toggle" onclick="toggleBtn(this)"></div></div>
+                <div class="automod-desc">Blockt Links und Einladungen von fremden Servern.</div>
+                <div class="setting-row" style="margin-bottom:8px"><span class="setting-label">Discord-Links</span><div class="toggle" onclick="toggleBtn(this)"></div></div>
+                <div class="setting-row"><span class="setting-label">Alle URLs</span><div class="toggle on" onclick="toggleBtn(this)"></div></div>
+              </div>
+              <div class="automod-card">
+                <div class="automod-title">🔡 Caps-Filter <div class="toggle on" onclick="toggleBtn(this)"></div></div>
+                <div class="automod-desc">Löscht Nachrichten mit zu vielen Großbuchstaben.</div>
+                <div class="setting-row"><span class="setting-label">Caps-Limit (%)</span><input class="setting-input" value="70" style="width:60px" /></div>
+              </div>
+              <div class="automod-card">
+                <div class="automod-title">🤬 Wort-Filter <div class="toggle on" onclick="toggleBtn(this)"></div></div>
+                <div class="automod-desc">Gesperrte Wörter werden automatisch gelöscht.</div>
+                <div class="tag-input-container">
+                  <div class="tag-pill">badword1 <button onclick="this.parentElement.remove()">×</button></div>
+                  <div class="tag-pill">spam <button onclick="this.parentElement.remove()">×</button></div>
+                  <input class="tag-add-input" placeholder="+ Wort hinzufügen..." onkeydown="addBadWord(event,this)" />
+                </div>
+              </div>
+              <div class="automod-card">
+                <div class="automod-title">👥 Anti-Mass-Mention <div class="toggle" onclick="toggleBtn(this)"></div></div>
+                <div class="automod-desc">Nutzer die zu viele User auf einmal erwähnen werden getimeouted.</div>
+                <div class="setting-row"><span class="setting-label">Max. Mentions</span><input class="setting-input" value="5" style="width:60px" /></div>
+              </div>
+              <div class="automod-card">
+                <div class="automod-title">🚨 Anti-Raid <div class="toggle" onclick="toggleBtn(this)"></div></div>
+                <div class="automod-desc">Erkennt Massen-Joins und aktiviert automatisch Schutzmaßnahmen.</div>
+                <div class="setting-row" style="margin-bottom:8px"><span class="setting-label">Joins in 10s</span><input class="setting-input" value="10" style="width:60px" /></div>
+                <div class="setting-row"><span class="setting-label">Aktion</span><input class="setting-input" value="Lockdown" /></div>
+              </div>
+            </div>
+            <button class="save-btn" onclick="saveSettings(this)">💾 Einstellungen Speichern</button>
+          </div>
+
+          <!-- LEVELING -->
+          <div class="db-page" id="page-leveling">
+            <div class="db-page-title">⭐ Leveling-System</div>
+            <div class="db-page-sub">XP, Level-Ups und Belohnungen konfigurieren</div>
+            <div class="module-grid">
+              <div class="mod-card enabled" onclick="toggleMod(this)">
+                <div class="mod-top">
+                  <div class="mod-title-row"><span class="mod-emoji">✨</span><span class="mod-title">XP System</span></div>
+                  <div class="toggle on" onclick="event.stopPropagation();toggleBtn(this)"></div>
+                </div>
+                <div class="mod-desc">Vergebe XP für Aktivität im Server.</div>
+                <div class="mod-settings">
+                  <div class="setting-row"><span class="setting-label">XP Min</span><input class="setting-input" value="15" style="width:70px" /></div>
+                  <div class="setting-row"><span class="setting-label">XP Max</span><input class="setting-input" value="25" style="width:70px" /></div>
+                  <div class="setting-row"><span class="setting-label">Cooldown</span><input class="setting-input" value="60 Sek" /></div>
+                </div>
+              </div>
+              <div class="mod-card enabled" onclick="toggleMod(this)">
+                <div class="mod-top">
+                  <div class="mod-title-row"><span class="mod-emoji">🎉</span><span class="mod-title">Level-Up Nachricht</span></div>
+                  <div class="toggle on" onclick="event.stopPropagation();toggleBtn(this)"></div>
+                </div>
+                <div class="mod-desc">Nachricht bei Level-Up senden.</div>
+                <div class="mod-settings">
+                  <div class="setting-row"><span class="setting-label">Kanal</span><input class="setting-input" value="#level-ups" /></div>
+                  <div class="setting-row"><span class="setting-label">Nachricht</span><input class="setting-input wide" value="🎉 {user} → Level {level}!" /></div>
+                </div>
+              </div>
+              <div class="mod-card" onclick="toggleMod(this)">
+                <div class="mod-top">
+                  <div class="mod-title-row"><span class="mod-emoji">🎭</span><span class="mod-title">Level-Rollen</span></div>
+                  <div class="toggle" onclick="event.stopPropagation();toggleBtn(this)"></div>
+                </div>
+                <div class="mod-desc">Rollen automatisch bei bestimmten Levels vergeben.</div>
+                <div class="mod-settings">
+                  <div class="setting-row"><span class="setting-label">Level 5</span><input class="setting-input" value="@Aktiv" /></div>
+                  <div class="setting-row"><span class="setting-label">Level 10</span><input class="setting-input" value="@Veteran" /></div>
+                  <div class="setting-row"><span class="setting-label">Level 25</span><input class="setting-input" value="@Legend" /></div>
+                </div>
+              </div>
+              <div class="mod-card" onclick="toggleMod(this)">
+                <div class="mod-top">
+                  <div class="mod-title-row"><span class="mod-emoji">🔊</span><span class="mod-title">Voice XP</span></div>
+                  <div class="toggle" onclick="event.stopPropagation();toggleBtn(this)"></div>
+                </div>
+                <div class="mod-desc">XP auch für Zeit in Voice-Channels vergeben.</div>
+                <div class="mod-settings">
+                  <div class="setting-row"><span class="setting-label">XP pro Minute</span><input class="setting-input" value="5" style="width:70px" /></div>
+                </div>
+              </div>
+            </div>
+            <button class="save-btn" onclick="saveSettings(this)">💾 Einstellungen Speichern</button>
+          </div>
+
+          <!-- TICKETS -->
+          <div class="db-page" id="page-tickets">
+            <div class="db-page-title">🎟️ Ticket-System</div>
+            <div class="db-page-sub">Support-Tickets verwalten und konfigurieren</div>
+            <div class="module-grid" style="margin-bottom:24px">
+              <div class="mod-card enabled" onclick="toggleMod(this)">
+                <div class="mod-top">
+                  <div class="mod-title-row"><span class="mod-emoji">⚙️</span><span class="mod-title">Ticket-System</span></div>
+                  <div class="toggle on" onclick="event.stopPropagation();toggleBtn(this)"></div>
+                </div>
+                <div class="mod-desc">Aktiviere das Button-basierte Ticket-System.</div>
+                <div class="mod-settings">
+                  <div class="setting-row"><span class="setting-label">Support-Rolle</span><input class="setting-input" value="@Support" /></div>
+                  <div class="setting-row"><span class="setting-label">Kategorie</span><input class="setting-input" value="Support-Tickets" /></div>
+                  <div class="setting-row"><span class="setting-label">Max. pro User</span><input class="setting-input" value="1" style="width:60px" /></div>
+                  <div class="setting-row"><span class="setting-label">Transkripte</span><div class="toggle on" onclick="toggleBtn(this)"></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="activity-title" style="font-family:'Syne',sans-serif;font-size:15px;color:#fff;margin-bottom:14px;">📂 Offene Tickets</div>
+            <div class="ticket-list">
+              <div class="ticket-item"><div class="ticket-status open"></div><div class="ticket-id">#042</div><div class="ticket-user">Philipp_K</div><div class="ticket-category">Bug-Report</div><div class="ticket-time">vor 8 Min</div></div>
+              <div class="ticket-item"><div class="ticket-status open"></div><div class="ticket-id">#041</div><div class="ticket-user">MiraS</div><div class="ticket-category">Allgemein</div><div class="ticket-time">vor 1 Std</div></div>
+              <div class="ticket-item"><div class="ticket-status open"></div><div class="ticket-id">#039</div><div class="ticket-user">JanLuke</div><div class="ticket-category">Bewerbung</div><div class="ticket-time">vor 3 Std</div></div>
+              <div class="ticket-item"><div class="ticket-status closed"></div><div class="ticket-id">#038</div><div class="ticket-user">Felix_G</div><div class="ticket-category">Ban-Appeal</div><div class="ticket-time">gestern</div></div>
+            </div>
+          </div>
+
+          <!-- LOGS -->
+          <div class="db-page" id="page-logs">
+            <div class="db-page-title">📋 Server-Logs</div>
+            <div class="db-page-sub">Alle Server-Events protokollieren</div>
+            <div class="mod-card enabled" style="margin-bottom:24px" onclick="toggleMod(this)">
+              <div class="mod-top">
+                <div class="mod-title-row"><span class="mod-emoji">📋</span><span class="mod-title">Logging aktiviert</span></div>
+                <div class="toggle on" onclick="event.stopPropagation();toggleBtn(this)"></div>
+              </div>
+              <div class="mod-desc">Protokolliere alle Server-Events in einem Kanal.</div>
+              <div class="mod-settings">
+                <div class="setting-row"><span class="setting-label">Log-Kanal</span><input class="setting-input" value="#server-logs" /></div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:24px">
+              <div class="setting-row"><span class="setting-label">Nachricht gelöscht</span><div class="toggle on" onclick="toggleBtn(this)"></div></div>
+              <div class="setting-row"><span class="setting-label">Nachricht bearbeitet</span><div class="toggle on" onclick="toggleBtn(this)"></div></div>
+              <div class="setting-row"><span class="setting-label">Member join/leave</span><div class="toggle on" onclick="toggleBtn(this)"></div></div>
+              <div class="setting-row"><span class="setting-label">Bans/Kicks</span><div class="toggle on" onclick="toggleBtn(this)"></div></div>
+              <div class="setting-row"><span class="setting-label">Rollen-Änderungen</span><div class="toggle" onclick="toggleBtn(this)"></div></div>
+              <div class="setting-row"><span class="setting-label">Voice-Events</span><div class="toggle on" onclick="toggleBtn(this)"></div></div>
+              <div class="setting-row"><span class="setting-label">Kanal-Änderungen</span><div class="toggle" onclick="toggleBtn(this)"></div></div>
+              <div class="setting-row"><span class="setting-label">Timeout-Events</span><div class="toggle on" onclick="toggleBtn(this)"></div></div>
+            </div>
+            <div class="activity-feed">
+              <div class="activity-title">🔴 Live Log-Feed</div>
+              <div class="log-item"><div class="log-type" style="background:rgba(255,85,85,.2);color:#ff5555;">DEL</div><div class="log-content"><div class="log-text">Nachricht gelöscht von <strong>spam_user</strong> in #allgemein</div><div class="log-meta">vor 2 Min • "buy cheap followers..."</div></div></div>
+              <div class="log-item"><div class="log-type" style="background:rgba(0,229,192,.2);color:var(--accent3);">JOIN</div><div class="log-content"><div class="log-text"><strong>Lucas_99</strong> ist dem Server beigetreten</div><div class="log-meta">vor 3 Min • Account: 2 Jahre alt</div></div></div>
+              <div class="log-item"><div class="log-type" style="background:rgba(255,79,154,.2);color:var(--accent2);">BAN</div><div class="log-content"><div class="log-text"><strong>bad_actor</strong> wurde gebannt</div><div class="log-meta">vor 8 Min • Mod: Admin_Tom • Spam</div></div></div>
+              <div class="log-item"><div class="log-type" style="background:rgba(91,107,255,.2);color:var(--accent);">EDIT</div><div class="log-content"><div class="log-text">Nachricht bearbeitet von <strong>Felix_G</strong> in #chat</div><div class="log-meta">vor 15 Min</div></div></div>
+            </div>
+            <button class="save-btn" onclick="saveSettings(this)">💾 Einstellungen Speichern</button>
+          </div>
+
+          <!-- GIVEAWAYS -->
+          <div class="db-page" id="page-giveaways">
+            <div class="db-page-title">🎉 Giveaways</div>
+            <div class="db-page-sub">Aktive und vergangene Giveaways</div>
+            <div class="activity-feed" style="margin-bottom:16px">
+              <div class="activity-title">🟢 Aktive Giveaways</div>
+              <div class="ticket-item" style="margin-bottom:8px;background:rgba(245,200,66,.04);border-color:rgba(245,200,66,.2)">
+                <div style="font-size:20px">🎉</div>
+                <div style="flex:1"><div style="font-family:'Syne',sans-serif;font-weight:700;color:#fff;font-size:13px">Discord Nitro (1 Monat)</div><div style="font-size:11px;color:var(--muted)">Endet in 4h 32m • 847 Teilnehmer</div></div>
+                <div style="font-size:11px;color:var(--gold)">VON Admin_Tom</div>
+              </div>
+              <div class="ticket-item" style="background:rgba(245,200,66,.04);border-color:rgba(245,200,66,.2)">
+                <div style="font-size:20px">🎮</div>
+                <div style="flex:1"><div style="font-family:'Syne',sans-serif;font-weight:700;color:#fff;font-size:13px">Steam Gift Card 20€</div><div style="font-size:11px;color:var(--muted)">Endet in 23h • 124 Teilnehmer</div></div>
+                <div style="font-size:11px;color:var(--gold)">VON Mod_Lisa</div>
+              </div>
+            </div>
+            <div class="setting-row" style="margin-bottom:8px"><span class="setting-label">Neues Giveaway starten:</span></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+              <div class="setting-row"><span class="setting-label">Preis</span><input class="setting-input" value="iPhone 15 Pro" /></div>
+              <div class="setting-row"><span class="setting-label">Dauer</span><input class="setting-input" value="24h" /></div>
+              <div class="setting-row"><span class="setting-label">Kanal</span><input class="setting-input" value="#giveaways" /></div>
+              <div class="setting-row"><span class="setting-label">Gewinner</span><input class="setting-input" value="1" style="width:60px" /></div>
+            </div>
+            <button class="save-btn" onclick="saveSettings(this)">🎉 Giveaway Starten</button>
+          </div>
+
+          <!-- ALL MODULES -->
+          <div class="db-page" id="page-modules">
+            <div class="db-page-title">⚙️ Alle Module</div>
+            <div class="db-page-sub">Aktiviere oder deaktiviere alle Bot-Module</div>
+            <div class="module-grid">
+              <div class="mod-card enabled" onclick="toggleMod(this)"><div class="mod-top"><div class="mod-title-row"><span class="mod-emoji">👋</span><span class="mod-title">Willkommen</span></div><div class="toggle on" onclick="event.stopPropagation();toggleBtn(this)"></div></div><div class="mod-desc">Join & Leave Nachrichten.</div></div>
+              <div class="mod-card enabled" onclick="toggleMod(this)"><div class="mod-top"><div class="mod-title-row"><span class="mod-emoji">🛡️</span><span class="mod-title">Auto-Mod</span></div><div class="toggle on" onclick="event.stopPropagation();toggleBtn(this)"></div></div><div class="mod-desc">Automatische Moderation.</div></div>
+              <div class="mod-card enabled" onclick="toggleMod(this)"><div class="mod-top"><div class="mod-title-row"><span class="mod-emoji">⭐</span><span class="mod-title">Leveling</span></div><div class="toggle on" onclick="event.stopPropagation();toggleBtn(this)"></div></div><div class="mod-desc">XP & Level-System.</div></div>
+              <div class="mod-card enabled" onclick="toggleMod(this)"><div class="mod-top"><div class="mod-title-row"><span class="mod-emoji">💰</span><span class="mod-title">Economy</span></div><div class="toggle on" onclick="event.stopPropagation();toggleBtn(this)"></div></div><div class="mod-desc">Wirtschafts-System.</div></div>
+              <div class="mod-card enabled" onclick="toggleMod(this)"><div class="mod-top"><div class="mod-title-row"><span class="mod-emoji">🎟️</span><span class="mod-title">Tickets</span></div><div class="toggle on" onclick="event.stopPropagation();toggleBtn(this)"></div></div><div class="mod-desc">Support-Ticket System.</div></div>
+              <div class="mod-card" onclick="toggleMod(this)"><div class="mod-top"><div class="mod-title-row"><span class="mod-emoji">🌟</span><span class="mod-title">Starboard</span></div><div class="toggle" onclick="event.stopPropagation();toggleBtn(this)"></div></div><div class="mod-desc">Beliebte Nachrichten highlighten.</div></div>
+              <div class="mod-card" onclick="toggleMod(this)"><div class="mod-top"><div class="mod-title-row"><span class="mod-emoji">🔢</span><span class="mod-title">Counting</span></div><div class="toggle" onclick="event.stopPropagation();toggleBtn(this)"></div></div><div class="mod-desc">Zähl-Spiel Kanal.</div></div>
+              <div class="mod-card enabled" onclick="toggleMod(this)"><div class="mod-top"><div class="mod-title-row"><span class="mod-emoji">🔊</span><span class="mod-title">Temp-Voice</span></div><div class="toggle on" onclick="event.stopPropagation();toggleBtn(this)"></div></div><div class="mod-desc">Automatische Voice-Channels.</div></div>
+              <div class="mod-card enabled" onclick="toggleMod(this)"><div class="mod-top"><div class="mod-title-row"><span class="mod-emoji">📋</span><span class="mod-title">Server-Logs</span></div><div class="toggle on" onclick="event.stopPropagation();toggleBtn(this)"></div></div><div class="mod-desc">Event-Protokollierung.</div></div>
+              <div class="mod-card" onclick="toggleMod(this)"><div class="mod-top"><div class="mod-title-row"><span class="mod-emoji">🎭</span><span class="mod-title">Reaction-Roles</span></div><div class="toggle" onclick="event.stopPropagation();toggleBtn(this)"></div></div><div class="mod-desc">Rollen per Reaktion vergeben.</div></div>
+              <div class="mod-card enabled" onclick="toggleMod(this)"><div class="mod-top"><div class="mod-title-row"><span class="mod-emoji">🎉</span><span class="mod-title">Giveaways</span></div><div class="toggle on" onclick="event.stopPropagation();toggleBtn(this)"></div></div><div class="mod-desc">Automatisches Giveaway-System.</div></div>
+              <div class="mod-card" onclick="toggleMod(this)"><div class="mod-top"><div class="mod-title-row"><span class="mod-emoji">💤</span><span class="mod-title">AFK-System</span></div><div class="toggle" onclick="event.stopPropagation();toggleBtn(this)"></div></div><div class="mod-desc">AFK-Status für Nutzer.</div></div>
+            </div>
+            <button class="save-btn" onclick="saveSettings(this)">💾 Alle Änderungen Speichern</button>
+          </div>
+
+        </div><!-- /db-main -->
+      </div><!-- /db-layout -->
+    </div><!-- /db-frame -->
+  </div>
+</div>
+
+<!-- ══ SETUP ══ -->
+<section class="setup-section fade-in" id="setup">
+  <div class="section-label">// SETUP GUIDE</div>
+  <h2 class="section-title" style="margin-bottom:50px">In 4 Schritten startklar.</h2>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <div class="step-title">Discord Application erstellen</div>
+        <div class="step-desc">Gehe zum Discord Developer Portal, erstelle eine neue App und kopiere den Bot-Token.</div>
+        <div class="code-block">
+          <button class="copy-btn" onclick="copyCode(this,'https://discord.com/developers/applications')">Kopieren</button>
+          https://discord.com/developers/applications
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <div class="step-title">Dependencies installieren</div>
+        <div class="step-desc">Node.js 18+ wird benötigt. Installiere alle Abhängigkeiten mit npm.</div>
+        <div class="code-block">
+          <button class="copy-btn" onclick="copyCode(this,'npm install discord.js express express-session axios')">Kopieren</button>
+          <span class="comment"># Im Bot-Ordner ausführen:</span><br>
+          npm install discord.js express express-session axios
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <div class="step-title">.env konfigurieren</div>
+        <div class="step-desc">Erstelle eine .env Datei und fülle sie mit deinen Discord-Credentials aus.</div>
+        <div class="code-block">
+          <button class="copy-btn" onclick="copyCode(this,'BOT_TOKEN=dein_token\nCLIENT_ID=deine_id\nCLIENT_SECRET=dein_secret\nREDIRECT_URI=http://localhost:3000/auth/callback\nSESSION_SECRET=random_string\nPORT=3000')">Kopieren</button>
+          BOT_TOKEN=<span style="color:var(--accent2)">dein_bot_token</span><br>
+          CLIENT_ID=<span style="color:var(--accent2)">deine_client_id</span><br>
+          CLIENT_SECRET=<span style="color:var(--accent2)">dein_client_secret</span><br>
+          REDIRECT_URI=<span style="color:var(--accent3)">http://localhost:3000/auth/callback</span><br>
+          SESSION_SECRET=<span style="color:var(--accent2)">zufalliger_string_hier</span>
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-body">
+        <div class="step-title">Bot starten!</div>
+        <div class="step-desc">Starte den Bot. Das Dashboard ist dann unter localhost:3000 erreichbar.</div>
+        <div class="code-block">
+          <button class="copy-btn" onclick="copyCode(this,'node bot.js')">Kopieren</button>
+          node bot.js<br>
+          <span class="comment"># → Bot ist online!</span><br>
+          <span class="comment"># → Dashboard: http://localhost:3000</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ CTA ══ -->
+<section class="cta-section fade-in">
+  <div class="cta-inner">
+    <h2 class="cta-title">Bereit für den nächsten Level?</h2>
+    <p class="cta-sub">Füge NexusBot kostenlos zu deinem Server hinzu und konfiguriere alles in Minuten. Kein technisches Wissen nötig.</p>
+    <a href="#" class="btn-hero-primary" onclick="openModal(event)" style="margin:0 auto;font-size:15px;padding:18px 44px;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057.102 18.073.11 18.09.12 18.1a19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028 14.09 14.09 0 001.226-1.994.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03z"/></svg>
+      JETZT KOSTENLOS HINZUFÜGEN
+    </a>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div>
+    <div class="nav-logo" style="margin-bottom:6px">⚡ NEXUSBOT</div>
+    <p style="font-size:12px;color:var(--muted)">Nicht offiziell mit Discord verbunden.</p>
+  </div>
+  <div class="footer-links">
+    <a href="#">Datenschutz</a>
+    <a href="#">AGB</a>
+    <a href="#">Discord</a>
+    <a href="#">GitHub</a>
+    <a href="#">Docs</a>
+  </div>
+</footer>
+
+<!-- Login Modal -->
+<div class="modal-overlay" id="modal" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-icon">⚡</div>
+    <div class="modal-title">Anmelden</div>
+    <div class="modal-desc">Melde dich mit Discord an, um NexusBot zu deinen Servern hinzuzufügen und das Dashboard zu verwalten.</div>
+    <a href="https://discord.com/oauth2/authorize?client_id=YOUR_CLIENT_ID&scope=bot+applications.commands+identify+guilds&permissions=8" class="discord-btn">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057.102 18.073.11 18.09.12 18.1a19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028 14.09 14.09 0 001.226-1.994.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03z"/></svg>
+      MIT DISCORD ANMELDEN
+    </a>
+    <p style="margin-top:18px;font-size:11px;color:var(--muted)">Durch die Anmeldung stimmst du den <a href="#" style="color:var(--accent)">Nutzungsbedingungen</a> zu.</p>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">✅ Gespeichert!</div>
+
+<script>
+// ── CURSOR ──
+const cur = document.getElementById('cursor');
+const ring = document.getElementById('cursorRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px';});
+(function animRing(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(animRing);})();
+document.querySelectorAll('a,button,[onclick]').forEach(el=>{el.addEventListener('mouseenter',()=>{cur.classList.add('hover');ring.classList.add('hover');});el.addEventListener('mouseleave',()=>{cur.classList.remove('hover');ring.classList.remove('hover');});});
+
+// ── FADE-IN on scroll ──
+const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');}),{threshold:.12});
+document.querySelectorAll('.fade-in').forEach(el=>io.observe(el));
+
+// ── STATS COUNTER ──
+const statIO=new IntersectionObserver(entries=>{if(entries[0].isIntersecting){document.querySelectorAll('.stat-num').forEach(el=>{const t=+el.dataset.target,d=2200;let s=0;const step=()=>{s=Math.min(s+(t/(d/16)),t);if(t>=1e6)el.textContent=(s/1e6).toFixed(1)+'M+';else if(t>=1000)el.textContent=(s/1000).toFixed(0)+'K+';else el.textContent=Math.floor(s)+(t===99?'%':'+');if(s<t)requestAnimationFrame(step);};step();});statIO.disconnect();}},{threshold:.5});
+statIO.observe(document.querySelector('.stats-bar'));
+
+// ── MODAL ──
+function openModal(e){if(e)e.preventDefault();document.getElementById('modal').classList.add('open');}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+function closeModalOutside(e){if(e.target===document.getElementById('modal'))closeModal();}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+// ── DASHBOARD NAV ──
+function showPage(id,el){
+  document.querySelectorAll('.db-page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.db-nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  el.classList.add('active');
+}
+
+// ── TOGGLES ──
+function toggleBtn(el){el.classList.toggle('on');showToast(el.classList.contains('on')?'✅ Aktiviert':'⚪ Deaktiviert');}
+function toggleMod(card){
+  if(event.target.classList.contains('toggle')||event.target.tagName==='INPUT')return;
+  card.classList.toggle('enabled');
+}
+
+// ── SAVE ──
+function saveSettings(btn){
+  btn.textContent='⏳ Wird gespeichert...';
+  btn.disabled=true;
+  setTimeout(()=>{btn.textContent='✅ Gespeichert!';btn.classList.add('saved');setTimeout(()=>{btn.textContent='💾 Einstellungen Speichern';btn.classList.remove('saved');btn.disabled=false;},2000);},800);
+  showToast('✅ Einstellungen gespeichert!');
+}
+
+// ── TOAST ──
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// ── BAD WORD ADD ──
+function addBadWord(e,input){
+  if(e.key==='Enter'&&input.value.trim()){
+    const pill=document.createElement('div');
+    pill.className='tag-pill';
+    pill.innerHTML=`${input.value.trim()} <button onclick="this.parentElement.remove()">×</button>`;
+    input.parentElement.insertBefore(pill,input);
+    input.value='';
+  }
+}
+
+// ── COPY CODE ──
+function copyCode(btn,text){
+  navigator.clipboard.writeText(text).then(()=>{btn.textContent='✅ Kopiert!';setTimeout(()=>btn.textContent='Kopieren',2000);});
+}
+
+// ── FEATURE CARD MOUSE GLOW ──
+function featMouseMove(e,card){
+  const r=card.getBoundingClientRect();
+  card.style.setProperty('--mx',((e.clientX-r.left)/r.width*100)+'%');
+  card.style.setProperty('--my',((e.clientY-r.top)/r.height*100)+'%');
+}
+
+// ── LEADERBOARD ──
+const lbData=[
+  {name:'Felix_G',level:42,xp:176400,pct:88},
+  {name:'Anna_K',level:38,xp:144400,pct:72},
+  {name:'Max_Pro',level:35,xp:122500,pct:61},
+  {name:'Sara_22',level:29,xp:84100,pct:42},
+  {name:'Tim_Dev',level:26,xp:67600,pct:34},
+  {name:'Mia_99',level:22,xp:48400,pct:24},
+  {name:'Jonas_K',level:18,xp:32400,pct:16},
+  {name:'Lena_M',level:15,xp:22500,pct:11},
+];
+const medals=['gold','silver','bronze'];
+const lbEl=document.getElementById('lbList');
+lbData.forEach((u,i)=>{
+  const av=document.createElement('div');
+  av.className='lb-item';
+  av.innerHTML=`<div class="lb-rank ${medals[i]||''}">${['🥇','🥈','🥉'][i]||i+1}</div>
+  <div class="lb-avatar" style="background:linear-gradient(135deg,hsl(${i*40},60%,50%),hsl(${i*40+60},70%,40%));display:grid;place-items:center;font-family:'Syne',sans-serif;font-weight:800;color:#fff">${u.name[0]}</div>
+  <div class="lb-user"><div class="lb-name">${u.name}</div><div class="lb-sub">Level ${u.level} • ${u.xp.toLocaleString('de')} XP</div></div>
+  <div class="lb-xp"><div class="lb-xp-num">#${i+1}</div><div class="lb-bar"><div class="lb-bar-fill" style="width:0%" data-w="${u.pct}%"></div></div></div>`;
+  lbEl.appendChild(av);
+});
+setTimeout(()=>{document.querySelectorAll('.lb-bar-fill').forEach(b=>{b.style.width=b.dataset.w;});},400);
+
+// ── COMMAND DATA ──
+const commands=[
+  // Moderation
+  {n:'kick',s:'!kick @User [Grund]',d:'Nutzer vom Server kicken',c:'mod'},
+  {n:'ban',s:'!ban @User [Grund]',d:'Nutzer dauerhaft bannen',c:'mod'},
+  {n:'softban',s:'!softban @User',d:'Ban + Unban zum Löschen der Nachrichten',c:'mod'},
+  {n:'unban',s:'!unban <UserID>',d:'Nutzer entbannen',c:'mod'},
+  {n:'timeout',s:'!timeout @User 10m [Grund]',d:'Nutzer für Zeitraum muten (s/m/h/d)',c:'mod'},
+  {n:'untimeout',s:'!untimeout @User',d:'Timeout eines Nutzers aufheben',c:'mod'},
+  {n:'warn',s:'!warn @User [Grund]',d:'Verwarnung erteilen + DM senden',c:'mod'},
+  {n:'warnings',s:'!warnings [@User]',d:'Verwarnungsliste eines Nutzers',c:'mod'},
+  {n:'clearwarns',s:'!clearwarns @User',d:'Alle Verwarnungen löschen',c:'mod'},
+  {n:'clear',s:'!clear [1-100] [--bots/@User]',d:'Nachrichten bulk-löschen, optional filtern',c:'mod'},
+  {n:'slowmode',s:'!slowmode [Sekunden]',d:'Slowmode für Kanal setzen',c:'mod'},
+  {n:'lock',s:'!lock',d:'Kanal für @everyone sperren',c:'mod'},
+  {n:'unlock',s:'!unlock',d:'Kanal wieder freigeben',c:'mod'},
+  {n:'role',s:'!role add/remove @User @Rolle',d:'Rolle zu Nutzer hinzufügen / entfernen',c:'mod'},
+  {n:'say',s:'!say <Text>',d:'Bot sendet Nachricht (original gelöscht)',c:'mod'},
+  {n:'embed',s:'!embed Titel|Desc|#Farbe',d:'Schönen Embed senden',c:'mod'},
+  // Economy
+  {n:'balance',s:'!balance [@User]',d:'Wallet und Bank-Stand anzeigen',c:'eco'},
+  {n:'daily',s:'!daily',d:'Tägliches Geld abholen (24h Cooldown)',c:'eco'},
+  {n:'work',s:'!work',d:'Geld durch Arbeit verdienen (30min CD)',c:'eco'},
+  {n:'deposit',s:'!deposit [Betrag/all]',d:'Geld in die Bank einzahlen',c:'eco'},
+  {n:'withdraw',s:'!withdraw [Betrag/all]',d:'Geld von der Bank abheben',c:'eco'},
+  {n:'rob',s:'!rob @User',d:'Nutzer bestehlen (45% Erfolg)',c:'eco'},
+  {n:'slots',s:'!slots <Einsatz>',d:'Slotmaschine spielen',c:'eco'},
+  {n:'coinflip',s:'!coinflip kopf/zahl <Einsatz>',d:'Münze werfen',c:'eco'},
+  {n:'richlist',s:'!richlist',d:'Reichste Nutzer auf dem Server',c:'eco'},
+  // Leveling
+  {n:'rank',s:'!rank [@User]',d:'Rang, Level, XP und Fortschrittsbalken',c:'lvl'},
+  {n:'leaderboard',s:'!leaderboard',d:'Top 10 Server-Rangliste',c:'lvl'},
+  {n:'xp add',s:'!xp add @User <Menge>',d:'XP hinzufügen (Admin)',c:'lvl'},
+  {n:'xp set',s:'!xp set @User <Menge>',d:'XP setzen (Admin)',c:'lvl'},
+  {n:'xp reset',s:'!xp reset @User',d:'XP zurücksetzen (Admin)',c:'lvl'},
+  // Fun
+  {n:'8ball',s:'!8ball <Frage>',d:'Magische Weissagung',c:'fun'},
+  {n:'rps',s:'!rps stein/schere/papier',d:'Schere-Stein-Papier gegen Bot',c:'fun'},
+  {n:'dice',s:'!dice [Seiten] [Anzahl]',d:'Würfeln, z.B. !dice 20 3',c:'fun'},
+  {n:'choose',s:'!choose A|B|C',d:'Zufällig aus Optionen wählen',c:'fun'},
+  {n:'joke',s:'!joke',d:'Zufälliger Witz',c:'fun'},
+  {n:'fact',s:'!fact',d:'Interessanter Fakt',c:'fun'},
+  {n:'mock',s:'!mock <Text>',d:'mOcKiNg TeXt Generator',c:'fun'},
+  {n:'reverse',s:'!reverse <Text>',d:'Text umkehren',c:'fun'},
+  {n:'emojify',s:'!emojify <Text>',d:'Text in Flaggen-Emojis',c:'fun'},
+  {n:'cat',s:'!cat',d:'Zufälliges Katzenbild (API)',c:'fun'},
+  {n:'dog',s:'!dog',d:'Zufälliges Hundebild (API)',c:'fun'},
+  {n:'fox',s:'!fox',d:'Zufälliges Fuchsbild (API)',c:'fun'},
+  // Utility
+  {n:'ping',s:'!ping',d:'Bot-Latenz und API-Latenz',c:'util'},
+  {n:'help',s:'!help [mod/eco/fun/level/util]',d:'Alle Commands und Kategorien',c:'util'},
+  {n:'botinfo',s:'!botinfo',d:'Bot-Version, Uptime, RAM, Server-Anzahl',c:'util'},
+  {n:'serverinfo',s:'!serverinfo',d:'Vollständige Server-Informationen',c:'util'},
+  {n:'userinfo',s:'!userinfo [@User]',d:'Detaillierte Nutzer-Informationen',c:'util'},
+  {n:'roleinfo',s:'!roleinfo @Rolle',d:'Rollen-Details und Mitglieder-Anzahl',c:'util'},
+  {n:'avatar',s:'!avatar [@User]',d:'Avatar als PNG und GIF',c:'util'},
+  {n:'banner',s:'!banner [@User]',d:'Profil-Banner anzeigen',c:'util'},
+  {n:'afk',s:'!afk [Grund]',d:'AFK-Status setzen',c:'util'},
+  {n:'remind',s:'!remind 10m <Text>',d:'Erinnerung für Zeitpunkt setzen',c:'util'},
+  {n:'poll',s:'!poll Frage|Opt1|Opt2|...',d:'Abstimmung mit Emoji-Reaktionen',c:'util'},
+  {n:'tag',s:'!tag <Name>',d:'Gespeicherten Tag aufrufen',c:'util'},
+  {n:'tag create',s:'!tag create <Name> <Text>',d:'Neuen Tag erstellen',c:'util'},
+  {n:'tag delete',s:'!tag delete <Name>',d:'Tag löschen',c:'util'},
+  {n:'tag list',s:'!tag list',d:'Alle Tags auf dem Server',c:'util'},
+  {n:'gstart',s:'!gstart 24h <Preis>',d:'Giveaway mit Button-Teilnahme starten',c:'util'},
+  {n:'greroll',s:'!greroll <MessageID>',d:'Giveaway-Gewinner neu auslosen',c:'util'},
+  // Admin
+  {n:'ticket-setup',s:'!ticket-setup',d:'Ticket-Panel im Kanal erstellen',c:'admin'},
+  {n:'rr-setup',s:'!rr-setup <MsgID> <Emoji> @Rolle',d:'Reaction-Role einrichten',c:'admin'},
+  {n:'steal-emoji',s:'!steal-emoji <Emoji>',d:'Emoji von anderem Server kopieren',c:'admin'},
+  {n:'counting-reset',s:'!counting-reset',d:'Counting-Game zurücksetzen',c:'admin'},
+  {n:'stats',s:'!stats',d:'Server-Statistiken',c:'admin'},
+];
+
+const badgeMap={mod:'badge-mod 🛡️ Mod',eco:'badge-eco 💰 Economy',lvl:'badge-lvl ⭐ Level',fun:'badge-fun 🎮 Fun',util:'badge-util 🔧 Util',admin:'badge-admin 👑 Admin'};
+
+function renderCmds(filter){
+  const grid=document.getElementById('cmdGrid');
+  grid.innerHTML='';
+  const list=filter==='all'?commands:commands.filter(c=>c.c===filter);
+  list.forEach(c=>{
+    const [cls,...rest]=badgeMap[c.c].split(' ');
+    const div=document.createElement('div');
+    div.className='cmd-card';
+    div.innerHTML=`<div class="cmd-name">!${c.n}</div><div class="cmd-syntax">${c.s}</div><div class="cmd-desc">${c.d}</div><span class="cmd-badge ${cls}">${rest.join(' ')}</span>`;
+    grid.appendChild(div);
+  });
+}
+renderCmds('all');
+
+function filterCmds(f,el){
+  document.querySelectorAll('.cmd-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderCmds(f);
+}
+</script>
+</body>
+</html>
